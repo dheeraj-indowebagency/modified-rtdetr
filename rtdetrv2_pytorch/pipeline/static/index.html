@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RT-DETRv2 Training Pipeline</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">RT&#8209;DETRv2</span>
+      <span class="subtitle">Training &amp; Inference Pipeline</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="datasets">Datasets</button>
+      <button class="tab" data-tab="train">Train</button>
+      <button class="tab" data-tab="monitor">Monitor</button>
+      <button class="tab" data-tab="inference">Inference</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- DATASETS -->
+    <section id="datasets" class="panel active">
+      <div class="panel-grid">
+        <div class="card">
+          <h2>Register COCO dataset</h2>
+          <p class="hint">Point to train/val image folders and their COCO annotation JSONs.
+             Classes are auto-detected and category IDs normalized. No YAML needed.</p>
+          <label>Dataset name<input id="ds-name" placeholder="e.g. license-plates" /></label>
+          <label>Train images folder<input id="ds-train-img" placeholder="/data/lp/train/images" /></label>
+          <label>Train annotations (COCO json)<input id="ds-train-ann" placeholder="/data/lp/train/_annotations.coco.json" /></label>
+          <label>Val images folder<input id="ds-val-img" placeholder="/data/lp/val/images" /></label>
+          <label>Val annotations (COCO json)<input id="ds-val-ann" placeholder="/data/lp/val/_annotations.coco.json" /></label>
+          <label>Description<input id="ds-desc" placeholder="optional" /></label>
+          <label class="checkbox"><input type="checkbox" id="ds-overwrite" /> Overwrite if exists</label>
+          <button class="primary" id="ds-register">Register dataset</button>
+          <div id="ds-msg" class="msg"></div>
+        </div>
+        <div class="card">
+          <h2>Registered datasets</h2>
+          <button class="ghost small" id="ds-refresh">Refresh</button>
+          <div id="ds-list" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRAIN -->
+    <section id="train" class="panel">
+      <div class="panel-grid">
+        <div class="card">
+          <h2>New training run</h2>
+          <label>Dataset<select id="tr-dataset"></select></label>
+          <label>Model variant<select id="tr-variant"></select></label>
+          <label>Run name<input id="tr-name" placeholder="optional" /></label>
+          <div class="grid2">
+            <label>Epochs<input type="number" id="tr-epochs" value="72" min="1" /></label>
+            <label>Batch size (total)<input type="number" id="tr-batch" value="16" min="1" /></label>
+            <label>Learning rate<input type="number" id="tr-lr" value="0.0001" step="0.00001" /></label>
+            <label>Image size<input type="number" id="tr-imgsz" value="640" step="32" min="128" /></label>
+            <label>Num workers<input type="number" id="tr-workers" value="4" min="0" /></label>
+            <label>Seed<input type="number" id="tr-seed" value="0" /></label>
+            <label>Checkpoint every (epochs)<input type="number" id="tr-ckptfreq" value="1" min="1" /></label>
+          </div>
+          <label>Pretrained checkpoint for transfer learning (URL or path, optional)
+            <input id="tr-pretrained" placeholder="https://…/rtdetrv2_r18vd_120e_coco.pth" /></label>
+          <div class="grid2">
+            <label class="checkbox"><input type="checkbox" id="tr-amp" checked /> Mixed precision (AMP)</label>
+            <label class="checkbox"><input type="checkbox" id="tr-ema" checked /> Model EMA</label>
+          </div>
+          <button class="primary" id="tr-create">Create &amp; start</button>
+          <button class="ghost" id="tr-createonly">Create only</button>
+          <div id="tr-msg" class="msg"></div>
+        </div>
+        <div class="card">
+          <h2>Runs</h2>
+          <button class="ghost small" id="tr-refresh">Refresh</button>
+          <div id="tr-list" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MONITOR -->
+    <section id="monitor" class="panel">
+      <div class="card">
+        <div class="monitor-head">
+          <label>Run<select id="mon-run"></select></label>
+          <span id="mon-status" class="badge">—</span>
+          <div class="spacer"></div>
+          <button class="ghost small" id="mon-start">Start</button>
+          <button class="ghost small" id="mon-stop">Stop</button>
+          <button class="ghost small" id="mon-resume">Resume</button>
+          <label class="checkbox live"><input type="checkbox" id="mon-live" checked /> Live</label>
+        </div>
+        <div id="mon-meta" class="meta"></div>
+        <div class="chart-wrap"><canvas id="mon-chart"></canvas></div>
+        <h3>Training log</h3>
+        <pre id="mon-log" class="log"></pre>
+      </div>
+    </section>
+
+    <!-- INFERENCE -->
+    <section id="inference" class="panel">
+      <div class="panel-grid">
+        <div class="card">
+          <h2>Run inference</h2>
+          <p class="hint">Pick a trained run — the model rebuilds itself for that run's
+             classes automatically, whatever the class count.</p>
+          <label>Run<select id="inf-run"></select></label>
+          <label>Checkpoint<select id="inf-ckpt"></select></label>
+          <div class="grid2">
+            <label>Threshold<input type="number" id="inf-thr" value="0.5" step="0.05" min="0" max="1" /></label>
+            <label>Device<select id="inf-device"><option value="cpu">cpu</option><option value="cuda:0">cuda:0</option></select></label>
+          </div>
+          <label>Image<input type="file" id="inf-file" accept="image/*" /></label>
+          <button class="primary" id="inf-run-btn">Detect</button>
+          <div id="inf-msg" class="msg"></div>
+          <div id="inf-dets" class="list"></div>
+        </div>
+        <div class="card">
+          <h2>Result</h2>
+          <div id="inf-result" class="result"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

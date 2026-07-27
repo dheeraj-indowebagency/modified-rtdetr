@@ -1,0 +1,5 @@
+# Extra dependencies for the training-pipeline web app.
+# The core RT-DETRv2 deps are in ../requirements.txt.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
